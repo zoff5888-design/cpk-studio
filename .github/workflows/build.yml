@@ -8,6 +8,17 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: unzip -q CPKStudio.zip
+      - name: Compilar atracdenc
+        run: |
+          git clone --depth 1 -b 1.2.2 https://github.com/libsndfile/libsndfile
+          git clone --depth 1 -b 0.2.3 --recursive https://github.com/dcherednik/atracdenc
+          A="-DCMAKE_TOOLCHAIN_FILE=$ANDROID_NDK_LATEST_HOME/build/cmake/android.toolchain.cmake -DANDROID_ABI=arm64-v8a -DANDROID_PLATFORM=android-26 -DANDROID_STL=c++_static -DCMAKE_BUILD_TYPE=Release -DCMAKE_POLICY_VERSION_MINIMUM=3.5"
+          cmake -S libsndfile -B b1 $A -DENABLE_EXTERNAL_LIBS=OFF -DENABLE_MPEG=OFF -DBUILD_PROGRAMS=OFF -DBUILD_EXAMPLES=OFF -DBUILD_TESTING=OFF -DCMAKE_INSTALL_PREFIX=$PWD/dist
+          cmake --build b1 -j4 --target install
+          cmake -S atracdenc/src -B b2 $A -DCMAKE_PREFIX_PATH=$PWD/dist -DCMAKE_FIND_ROOT_PATH=$PWD/dist
+          cmake --build b2 -j4
+          mkdir -p CPKStudio/app/src/main/jniLibs/arm64-v8a
+          cp "$(find b2 -type f -name atracdenc | head -1)" CPKStudio/app/src/main/jniLibs/arm64-v8a/libatracdenc.so
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
